@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="2048">
+    <meta name="theme-color" content="#030805">
+    <title>2048</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/game.js" defer></script>
+</head>
+<body>
+    <div class="crt" aria-hidden="true"></div>
+    <div class="terminal">
+        <div class="terminal__bar">
+            <span class="terminal__dots" aria-hidden="true">
+                <i class="dot dot--red"></i>
+                <i class="dot dot--yellow"></i>
+                <i class="dot dot--green"></i>
+            </span>
+            <span class="terminal__title">2048</span>
+        </div>
+        <main class="game">
+            <header class="game__header">
+                <h1 class="logo" aria-label="2048">2048</h1>
+                <div class="scores">
+                    <p class="scores__row">
+                        <span class="scores__label">SCORE:</span>
+                        <span class="scores__value" id="score">0</span>
+                    </p>
+                    <p class="scores__row">
+                        <span class="scores__label">BEST:</span>
+                        <span class="scores__value" id="best-score">0</span>
+                    </p>
+                </div>
+            </header>
+            <p class="tagline">Combine the tiles and reach 2048!</p>
+            <div class="board-container">
+                <div class="game-board" id="game-board">
+                    <div class="board__grid" id="board-grid">
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                        <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                    </div>
+                    <div class="board__tiles" id="board-tiles">
+                        <div class="tile" data-value="2"    style="--x:0;--y:0">2</div>
+                        <div class="tile" data-value="4"    style="--x:1;--y:0">4</div>
+                        <div class="tile" data-value="8"    style="--x:2;--y:0">8</div>
+                        <div class="tile" data-value="16"   style="--x:3;--y:0">16</div>
+                        <div class="tile" data-value="32"   style="--x:0;--y:1">32</div>
+                        <div class="tile" data-value="64"   style="--x:1;--y:1">64</div>
+                        <div class="tile" data-value="128"  style="--x:2;--y:1">128</div>
+                        <div class="tile" data-value="256"  style="--x:3;--y:1">256</div>
+                        <div class="tile" data-value="512"  style="--x:0;--y:2">512</div>
+                        <div class="tile" data-value="1024" style="--x:1;--y:2">1024</div>
+                        <div class="tile" data-value="2048" style="--x:2;--y:2">2048</div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn" id="undo-button" type="button">Undo Move</button>
+                <button class="btn" id="restart-button" type="button">New Game</button>
+                <button class="btn" id="leaders-button" type="button">Leaderboard</button>
+            </div>
+            <div class="dpad" id="dpad" role="group" aria-label="Tile controls">
+                <button class="dpad__btn dpad__btn--up"    type="button" data-move="up"    aria-label="Up">↑</button>
+                <button class="dpad__btn dpad__btn--left"  type="button" data-move="left"  aria-label="Left">←</button>
+                <button class="dpad__btn dpad__btn--down"  type="button" data-move="down"  aria-label="Down">↓</button>
+                <button class="dpad__btn dpad__btn--right" type="button" data-move="right" aria-label="Right">→</button>
+            </div>
+        </main>
+    </div>
+    <div class="modal" id="gameover-modal" hidden>
+        <div class="modal__window" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+            <div class="terminal__bar terminal__bar--inner">
+                <span class="terminal__dots" aria-hidden="true">
+                    <i class="dot dot--red"></i>
+                    <i class="dot dot--yellow"></i>
+                    <i class="dot dot--green"></i>
+                </span>
+                <span class="terminal__title">session finished</span>
+            </div>
+
+            <div class="modal__body">
+                <h2 class="modal__title" id="gameover-title">GAME OVER</h2>
+                <p class="modal__text" id="gameover-text">
+                    Your score: <strong id="final-score">0</strong>. Enter your name to save the record.
+                </p>
+
+                <form class="save-form" id="save-form">
+                    <label class="visually-hidden" for="player-name">Player name</label>
+                    <input class="input" id="player-name" type="text" maxlength="16"
+                           placeholder="> enter your name" autocomplete="off" required>
+                    <button class="btn btn--primary" type="submit">Save result</button>
+                </form>
+
+                <button class="btn" id="gameover-restart" type="button">Start over</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal" id="leaders-modal" hidden>
+        <div class="modal__window" role="dialog" aria-modal="true" aria-labelledby="leaders-title">
+            <div class="terminal__bar terminal__bar--inner">
+                <span class="terminal__dots" aria-hidden="true">
+                    <i class="dot dot--red"></i>
+                    <i class="dot dot--yellow"></i>
+                    <i class="dot dot--green"></i>
+                </span>
+                <span class="terminal__title">leaders.log</span>
+            </div>
+
+            <div class="modal__body">
+                <h2 class="modal__title" id="leaders-title">LEADERBOARD</h2>
+
+                <table class="leaders">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Score</th>
+                            <th scope="col">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaders-body"></tbody>
+                </table>
+
+                <p class="modal__empty" id="leaders-empty">// empty for now…</p>
+
+                <button class="btn" id="leaders-close" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

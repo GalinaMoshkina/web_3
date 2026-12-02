@@ -562,3 +562,13 @@ button {
         opacity: 1;
     }
 }
+
+.tile--merged {
+    animation: tile-merge 200ms ease-in-out;
+}
+
+@keyframes tile-merge {
+    0% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1); }
+    50% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1.15); }
+    100% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1); }
+}

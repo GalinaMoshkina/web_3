@@ -1,17 +1,31 @@
 const SIZE = 4;
 const BEST_KEY = '2048-best';
+const SAVE_KEY = '2048-save';
+const LEADERS_KEY = '2048-leaders';
 
 const boardTiles = document.getElementById('board-tiles');
 const boardGrid  = document.getElementById('board-grid');
 const scoreEl    = document.getElementById('score');
 const bestEl     = document.getElementById('best-score');
 const restartBtn = document.getElementById('restart-button');
+const undoBtn    = document.getElementById('undo-button');
+const leadersBtn = document.getElementById('leaders-button');
 const dpad       = document.getElementById('dpad');
 const gameBoard  = document.getElementById('game-board');
+
 const gameoverModal = document.getElementById('gameover-modal');
-const finalScoreEl = document.getElementById('final-score');
+const gameoverText  = document.getElementById('gameover-text');
+const saveForm      = document.getElementById('save-form');
+const playerName    = document.getElementById('player-name');
+const gameoverRestart = document.getElementById('gameover-restart');
+
+const leadersModal = document.getElementById('leaders-modal');
+const leadersBody  = document.getElementById('leaders-body');
+const leadersEmpty = document.getElementById('leaders-empty');
+const leadersClose = document.getElementById('leaders-close');
 
 let nextTileId = 1;
+let previousState = null;
 const tileEls = new Map();
 
 const state = {
@@ -19,8 +33,7 @@ const state = {
     score: 0,
     best: readBest(),
     gameOver: false,
-    won: false,
-    history: [],
+    won: false
 };
 
 function buildBackgroundGrid() {
@@ -45,6 +58,38 @@ function readBest() {
 
 function saveBest() {
     localStorage.setItem(BEST_KEY, String(state.best));
+}
+
+function saveGame() {
+    const data = {
+        grid: state.grid,
+        score: state.score,
+        gameOver: state.gameOver
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+}
+
+function loadGame() {
+    const saved = localStorage.getItem(SAVE_KEY);
+    if (!saved) return false;
+    try {
+        const data = JSON.parse(saved);
+        state.grid = data.grid;
+        state.score = data.score;
+        state.gameOver = data.gameOver;
+        let maxId = 0;
+        for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+                if (state.grid[r][c]) {
+                    maxId = Math.max(maxId, state.grid[r][c].id);
+                }
+            }
+        }
+        nextTileId = maxId + 1;
+        return true;
+    } catch (e) {
+        return false;
+    }
 }
 
 function createTile(row, col, value) {
@@ -121,6 +166,7 @@ function render() {
         }
     }
     updateScore();
+    updateUndoBtn();
 }
 
 function updateScore() {
@@ -128,20 +174,30 @@ function updateScore() {
     bestEl.textContent = String(state.best);
 }
 
+function updateUndoBtn() {
+    undoBtn.disabled = !previousState || state.gameOver;
+}
+
 function startNewGame() {
     state.grid = emptyGrid();
     state.score = 0;
     state.gameOver = false;
     state.won = false;
-    state.history = [];
+    previousState = null;
 
     boardTiles.innerHTML = '';
     tileEls.clear();
     gameoverModal.hidden = true;
+    leadersModal.hidden = true;
+    
+    saveForm.hidden = false;
+    gameoverText.innerHTML = 'Your score: <strong>0</strong>. Enter your name to save the record.';
+    saveForm.reset();
 
     spawnRandomTile();
     spawnRandomTile();
     render();
+    saveGame();
 }
 
 function transpose(matrix) {
@@ -189,13 +245,23 @@ function checkGameOver() {
         }
     }
     state.gameOver = true;
-    finalScoreEl.textContent = String(state.score);
-    gameoverModal.hidden = false;
+    showGameOverModal();
     return true;
+}
+
+function showGameOverModal() {
+    gameoverText.innerHTML = `Your score: <strong>${state.score}</strong>. Enter your name to save the record.`;
+    gameoverModal.hidden = false;
+    saveForm.hidden = false;
+    saveForm.reset();
+    updateUndoBtn();
 }
 
 function move(direction) {
     if (state.gameOver) return;
+
+    const snapshotGrid = state.grid.map(row => row.map(tile => tile ? { ...tile } : null));
+    const snapshotScore = state.score;
 
     let moved = false;
     let scoreGained = 0;
@@ -229,6 +295,7 @@ function move(direction) {
     }
 
     if (moved) {
+        previousState = { grid: snapshotGrid, score: snapshotScore };
         state.score += scoreGained;
         if (state.score > state.best) {
             state.best = state.score;
@@ -237,7 +304,59 @@ function move(direction) {
         updateTilePositions();
         spawnRandomTile();
         render();
+        saveGame();
         checkGameOver();
+    }
+}
+
+function undoMove() {
+    if (!previousState || state.gameOver) return;
+    state.grid = previousState.grid;
+    state.score = previousState.score;
+    previousState = null;
+    render();
+    saveGame();
+}
+
+function getLeaders() {
+    const data = localStorage.getItem(LEADERS_KEY);
+    return data ? JSON.parse(data) : [];
+}
+
+function saveLeader(name) {
+    const leaders = getLeaders();
+    leaders.push({
+        name: name,
+        score: state.score,
+        date: new Date().toLocaleDateString('en-US')
+    });
+    leaders.sort((a, b) => b.score - a.score);
+    localStorage.setItem(LEADERS_KEY, JSON.stringify(leaders.slice(0, 10)));
+}
+
+function renderLeaders() {
+    const leaders = getLeaders();
+    leadersBody.innerHTML = '';
+    
+    if (leaders.length === 0) {
+        leadersEmpty.hidden = false;
+    } else {
+        leadersEmpty.hidden = true;
+        leaders.forEach(l => {
+            const tr = document.createElement('tr');
+            const tdName = document.createElement('td');
+            const tdScore = document.createElement('td');
+            const tdDate = document.createElement('td');
+            
+            tdName.textContent = l.name;
+            tdScore.textContent = l.score;
+            tdDate.textContent = l.date;
+            
+            tr.appendChild(tdName);
+            tr.appendChild(tdScore);
+            tr.appendChild(tdDate);
+            leadersBody.appendChild(tr);
+        });
     }
 }
 
@@ -279,7 +398,36 @@ gameBoard.addEventListener('touchend', (e) => {
     }
 }, { passive: true });
 
-buildBackgroundGrid();
-startNewGame();
+saveForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = playerName.value.trim() || 'Anonymous';
+    saveLeader(name);
+    saveForm.hidden = true;
+    gameoverText.innerHTML = 'Your record is saved!';
+});
+
 restartBtn.addEventListener('click', startNewGame);
-document.getElementById('gameover-restart').addEventListener('click', startNewGame);
+undoBtn.addEventListener('click', undoMove);
+gameoverRestart.addEventListener('click', startNewGame);
+
+leadersBtn.addEventListener('click', () => {
+    renderLeaders();
+    leadersModal.hidden = false;
+});
+
+leadersClose.addEventListener('click', () => {
+    leadersModal.hidden = true;
+});
+
+buildBackgroundGrid();
+
+if (!loadGame()) {
+    startNewGame();
+} else {
+    render();
+    if (state.gameOver) {
+        showGameOverModal();
+    } else {
+        updateUndoBtn();
+    }
+}

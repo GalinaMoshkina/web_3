@@ -541,3 +541,24 @@ button {
         transition-duration: 0.001ms !important;
     }
 }
+
+.tile--spawn {
+    animation: tile-spawn 180ms ease-out;
+}
+
+@keyframes tile-spawn {
+    from {
+        transform: translate(
+            calc(var(--x) * 100% + var(--x) * var(--gap)),
+            calc(var(--y) * 100% + var(--y) * var(--gap))
+        ) scale(0);
+        opacity: 0;
+    }
+    to {
+        transform: translate(
+            calc(var(--x) * 100% + var(--x) * var(--gap)),
+            calc(var(--y) * 100% + var(--y) * var(--gap))
+        ) scale(1);
+        opacity: 1;
+    }
+}

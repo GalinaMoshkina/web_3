@@ -11,6 +11,7 @@ const restartBtn = document.getElementById('restart-button');
 const undoBtn    = document.getElementById('undo-button');
 const leadersBtn = document.getElementById('leaders-button');
 const dpad       = document.getElementById('dpad');
+const hint       = document.querySelector('.hint');
 const gameBoard  = document.getElementById('game-board');
 
 const gameoverModal = document.getElementById('gameover-modal');
@@ -116,6 +117,13 @@ function spawnRandomTile() {
     return tile;
 }
 
+function spawnTilesAfterMove() {
+    const count = Math.random() < 0.9 ? 1 : 2;
+    for (let i = 0; i < count; i++) {
+        spawnRandomTile();
+    }
+}
+
 function createTileEl(tile) {
     const el = document.createElement('div');
     el.className = 'tile tile--spawn';
@@ -178,6 +186,11 @@ function updateUndoBtn() {
     undoBtn.disabled = !previousState || state.gameOver;
 }
 
+function toggleControls(show) {
+    if (dpad) dpad.style.display = show ? '' : 'none';
+    if (hint) hint.style.display = show ? '' : 'none';
+}
+
 function startNewGame() {
     state.grid = emptyGrid();
     state.score = 0;
@@ -187,12 +200,15 @@ function startNewGame() {
 
     boardTiles.innerHTML = '';
     tileEls.clear();
+    
     gameoverModal.hidden = true;
     leadersModal.hidden = true;
     
     saveForm.hidden = false;
     gameoverText.innerHTML = 'Your score: <strong>0</strong>. Enter your name to save the record.';
     saveForm.reset();
+
+    toggleControls(true);
 
     spawnRandomTile();
     spawnRandomTile();
@@ -255,6 +271,7 @@ function showGameOverModal() {
     saveForm.hidden = false;
     saveForm.reset();
     updateUndoBtn();
+    toggleControls(false);
 }
 
 function move(direction) {
@@ -302,7 +319,7 @@ function move(direction) {
             saveBest();
         }
         updateTilePositions();
-        spawnRandomTile();
+        spawnTilesAfterMove();
         render();
         saveGame();
         checkGameOver();
@@ -413,10 +430,14 @@ gameoverRestart.addEventListener('click', startNewGame);
 leadersBtn.addEventListener('click', () => {
     renderLeaders();
     leadersModal.hidden = false;
+    toggleControls(false);
 });
 
 leadersClose.addEventListener('click', () => {
     leadersModal.hidden = true;
+    if (!state.gameOver) {
+        toggleControls(true);
+    }
 });
 
 buildBackgroundGrid();
@@ -428,6 +449,7 @@ if (!loadGame()) {
     if (state.gameOver) {
         showGameOverModal();
     } else {
+        toggleControls(true);
         updateUndoBtn();
     }
 }

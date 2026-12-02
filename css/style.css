@@ -572,3 +572,27 @@ button {
     50% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1.15); }
     100% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1); }
 }
+
+.save-form[hidden] {
+    display: none;
+}
+
+.tile--merged {
+    animation: tile-merge 200ms ease-in-out;
+}
+
+@keyframes tile-merge {
+    0% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1); }
+    50% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1.15); }
+    100% { transform: translate(calc(var(--x) * 100% + var(--x) * var(--gap)), calc(var(--y) * 100% + var(--y) * var(--gap))) scale(1); }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+    .controls {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .controls .btn:last-child {
+        grid-column: span 2;
+    }
+}
